@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>世界の宗教分布と歴史的伝播</title>
+<meta name="claude:search" content="高校地理の授業用インタラクティブ教材。世界地図上で、キリスト教・イスラーム・仏教・ヒンドゥー教・ユダヤ教の発祥地から伝播の広がりを、紀元前1500年から現代までの時間軸に沿って菌糸がのびるようなアニメーションで再生する。Pew Research Centerの統計による国別の現代の宗教人口割合の地図にも切り替えられる。歴史地図、宗教分布図、タイムライン付きの地図アニメーション。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 教室の掲示用地図帳。落ち着いた、読みやすい、正確さ優先
+   IDEA: 地図帳の一枚が時間とともに染まっていく
+   PICTURE: 画面いっぱいの世界地図。宗教の色が拠点からにじみ、菌糸のように経路をのびる
+   COLOUR and TYPE: 海 #cfe5ee・陸 #f6f3ea・墨 #13242e、宗教5色。BIZ UDPゴシック（UDフォント）
+   LAYOUT: 上に操作帯、中央に地図（年代を大きく重ねる）、右に解説、下に再生バー */
+:root{color-scheme:light;--ink:#13242e;--sub:#4a5a63;--line:#d5d0c6;--paper:#fbfaf6;--sea:#cfe5ee;--land:#f6f3ea;--accent:#0f5f8a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.6 "BIZ UDPGothic","Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo",sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.app{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100vh;height:100dvh}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+<style>
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:10px 16px;background:var(--ink);color:#fff}
+.top h1{font-size:21px;line-height:1.2;margin:0;font-weight:700;letter-spacing:.02em}
+.top h1 small{display:block;font-size:13px;font-weight:400;opacity:.75}
+.seg{display:flex;background:rgba(255,255,255,.1);border-radius:10px;padding:3px;gap:3px}
+.seg button{border:0;background:transparent;color:#fff;padding:8px 14px;border-radius:8px;min-height:44px;font-weight:700;font-size:16px}
+.seg button[aria-pressed=true]{background:#fff;color:var(--ink)}
+.rels{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:7px;border:2px solid rgba(255,255,255,.25);background:transparent;color:#fff;padding:5px 11px;border-radius:999px;min-height:44px;font-size:16px;font-weight:700}
+.chip i{width:14px;height:14px;border-radius:50%;flex:none}
+.chip em{font-style:normal;font-size:11px;font-weight:400;opacity:.8;border:1px solid currentColor;border-radius:4px;padding:0 4px;line-height:1.5}
+.chip[aria-pressed=true]{background:#fff;color:var(--ink);border-color:#fff}
+.tools{margin-inline-start:auto;display:flex;gap:6px}
+.sects{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:rgba(255,255,255,.08);border-radius:10px;padding:6px 10px}
+.sects[hidden]{display:none}
+.sects .sl{font-size:15px;font-weight:700;margin-right:4px}
+.sects .none{font-size:15px;opacity:.85}
+.schip{display:inline-flex;align-items:center;gap:6px;border:2px solid rgba(255,255,255,.25);background:transparent;color:#fff;padding:4px 12px;border-radius:8px;min-height:42px;font-size:15px;font-weight:700}
+.schip i{width:13px;height:13px;border-radius:3px;flex:none;box-shadow:0 0 0 1.5px rgba(255,255,255,.7)}
+.schip[aria-pressed=true]{background:#fff;color:var(--ink);border-color:#fff}
+.tbtn{border:2px solid rgba(255,255,255,.3);background:transparent;color:#fff;border-radius:8px;padding:6px 12px;min-height:44px;font-size:15px}
+</style>
+<header class="top">
+  <h1>世界の宗教分布と歴史的伝播<small>高校地理　宗教の発祥・伝播・現在の分布</small></h1>
+  <div class="seg" role="group" aria-label="表示モード">
+    <button id="mHist" aria-pressed="true">歴史的な伝播</button>
+    <button id="mNow" aria-pressed="false">現代の宗教分布</button>
+  </div>
+  <div class="rels" id="rels" role="group" aria-label="宗教の選択"></div>
+  <div class="tools">
+    <button class="tbtn" id="aboutBtn">出典・注意</button>
+    <button class="tbtn" id="fsBtn">全画面</button>
+  </div>
+  <div class="sects" id="sects" role="group" aria-label="宗派の選択" hidden></div>
+</header>
+
+<style>
+.stage{display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,25vw,430px);min-height:0}
+.mapwrap{position:relative;background:var(--sea);overflow:hidden;min-height:300px}
+.mapwrap canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.era{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:rgba(255,255,255,.93);border:1px solid var(--line);border-radius:14px;padding:4px 26px 6px;text-align:center;box-shadow:0 2px 10px rgba(19,36,46,.12);pointer-events:none;white-space:nowrap}
+.era b{display:block;font-size:clamp(30px,3.6vw,56px);line-height:1.15;letter-spacing:.03em}
+.era span{display:block;font-size:14px;color:var(--sub)}
+.legend{position:absolute;left:10px;bottom:10px;background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:14px;line-height:1.45;max-width:min(370px,calc(100% - 20px))}
+.legend .row{display:flex;align-items:center;gap:8px;margin:2px 0}
+.legend .sw{width:26px;height:14px;border-radius:3px;flex:none;border:1px solid rgba(0,0,0,.15)}
+.legend .t{font-weight:700;margin-bottom:2px}
+.legend .ramp{display:flex;gap:0;margin:4px 0 2px}.legend .ramp span{flex:1;height:14px}
+.legend .rl{display:flex;justify-content:space-between;font-size:12px;color:var(--sub)}
+.mapnote{position:absolute;right:10px;bottom:10px;max-width:min(420px,45%);background:rgba(19,36,46,.82);color:#fff;font-size:13px;line-height:1.45;padding:6px 10px;border-radius:8px}
+.mapwrap canvas{cursor:grab}
+.zoom{position:absolute;top:10px;right:10px;display:flex;flex-direction:column;align-items:stretch;gap:4px;background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 2px 10px rgba(19,36,46,.12);z-index:2;width:118px}
+.zoom button{min-height:44px;border:1.5px solid var(--ink);background:#fff;border-radius:8px;font-size:24px;font-weight:700;line-height:1}
+.zoom button.home{font-size:14px}
+.zoom button:disabled{opacity:.35;cursor:default}
+.zoom button:not(:disabled):hover{background:#eef3f5}
+.zoom span{text-align:center;font-size:14px;font-weight:700;color:var(--sub)}
+.zoom select{font:inherit;font-size:14px;min-height:40px;border:1.5px solid var(--ink);border-radius:8px;background:#fff;padding:0 4px;width:100%}
+@media(max-width:900px){.zoom{flex-direction:row;flex-wrap:wrap;width:auto;max-width:calc(100% - 20px);top:auto;bottom:10px;right:10px;padding:4px}.zoom select{width:auto}.zoom button{min-width:44px}.zoom span{align-self:center;min-width:3em}}
+.tip{position:absolute;z-index:3;pointer-events:none;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:15px;box-shadow:0 6px 18px rgba(0,0,0,.15);min-width:300px}
+.tip h4{margin:0 0 4px;font-size:17px}
+.bar{display:grid;grid-template-columns:7.2em minmax(0,1fr) 4.8em;align-items:center;gap:6px;font-size:14px;line-height:1.5}
+.bar .tr{height:10px;background:#eee9df;border-radius:5px;overflow:hidden}.bar .tr i{display:block;height:100%}
+.bar .v{text-align:right;font-variant-numeric:tabular-nums}
+.sub{font-size:13px;color:var(--sub);margin:6px 0 2px;font-weight:700}
+.legend .lt{display:none;font-weight:400;font-size:12px;color:var(--sub)}
+@media(max-width:900px){.stage{grid-template-columns:1fr}.mapwrap{height:min(64vh,calc(52vw + 110px))}.app{height:auto}.mapnote{display:none}
+.legend{cursor:pointer;font-size:13px;padding:6px 10px}.legend .lt{display:inline}.legend:not(.open) :is(.row,.ramp,.rl){display:none}
+.ctrl{position:sticky;bottom:0;z-index:4;box-shadow:0 -4px 14px rgba(0,0,0,.08)}.era b{font-size:26px}}
+</style>
+<main class="stage">
+  <section class="mapwrap" id="mapwrap" aria-label="世界地図">
+    <canvas id="map" role="img" aria-label="宗教の分布と伝播を示す世界地図"></canvas>
+    <div class="era" id="era" aria-live="polite"><b id="eraMain">7世紀頃</b><span id="eraSub"></span></div>
+    <div class="legend" id="legend"></div>
+    <div class="mapnote" id="mapnote"></div>
+    <div class="tip" id="tip" hidden></div>
+    <div class="zoom" role="group" aria-label="地図の拡大・縮小">
+      <select id="zReg" aria-label="地域へ移動"></select>
+      <button id="zIn" aria-label="拡大">＋</button>
+      <span id="zLv" aria-live="polite">全体</span>
+      <button id="zOut" aria-label="縮小">−</button>
+      <button id="zHome" aria-label="世界全体を表示" class="home">全体表示</button>
+    </div>
+  </section>
+
+<style>
+.panel{background:#fff;border-left:1px solid var(--line);overflow-y:auto;padding:14px 16px 20px}
+.panel h2{font-size:19px;margin:4px 0 8px;line-height:1.3}
+.panel h3{font-size:15px;margin:16px 0 6px;color:var(--sub);font-weight:700}
+.card{border:1px solid var(--line);border-left:6px solid var(--c,#999);border-radius:10px;padding:10px 12px;margin:0 0 10px;background:#fff}
+.card h4{margin:0 0 4px;font-size:17px;line-height:1.35}
+.card p{margin:0;font-size:16px;line-height:1.65}
+.tag{display:inline-block;font-size:12px;border-radius:4px;padding:0 6px;margin:6px 4px 0 0;background:#eef3f5;color:var(--accent);font-weight:700}
+.rtag{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:700;color:var(--sub);margin-bottom:2px}
+.rtag i{width:10px;height:10px;border-radius:50%}
+.status{display:grid;gap:4px}
+.status div{display:grid;grid-template-columns:14px 6.5em 1fr;align-items:center;gap:6px;font-size:15px}
+.status i{width:12px;height:12px;border-radius:50%}
+.status span{color:var(--sub);font-size:14px}
+.empty{color:var(--sub);font-size:15px}
+.stack{display:flex;height:22px;border-radius:6px;overflow:hidden;margin:4px 0}
+.stack span{height:100%}
+.cls{font-size:13px;color:var(--sub);background:#f4f1ea;border-radius:8px;padding:8px 10px;margin-top:14px;line-height:1.55}
+ol.top10{margin:0;padding:0;list-style:none}
+ol.top10 li{display:grid;grid-template-columns:1.6em minmax(0,1fr) 3.6em;gap:6px;font-size:15px;padding:3px 0;border-bottom:1px dashed #e5e0d6}
+ol.top10 li b{text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:900px){.panel{border-left:0;border-top:1px solid var(--line)}}
+</style>
+  <aside class="panel" id="panel" aria-live="polite"></aside>
+</main>
+
+<style>
+.ctrl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;align-items:center;padding:8px 16px 10px;background:#fff;border-top:1px solid var(--line)}
+.ctrl[hidden]{display:none}
+.btns{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.pb{min-width:48px;min-height:48px;border-radius:10px;border:2px solid var(--ink);background:var(--ink);color:#fff;font-size:18px;font-weight:700;padding:0 14px}
+.pb.alt{background:#fff;color:var(--ink)}
+.spd{display:flex;border:2px solid var(--ink);border-radius:10px;overflow:hidden}
+.spd button{border:0;background:#fff;min-height:44px;min-width:50px;font-size:15px;font-weight:700}
+.spd button[aria-pressed=true]{background:var(--ink);color:#fff}
+.tl{position:relative;height:74px;cursor:pointer;touch-action:none;user-select:none}
+.tl .lane{position:absolute;left:0;right:0;height:6px}
+.tl .lane span{position:absolute;top:0;height:6px;border-radius:3px}
+.tl .lane span.f{background-image:repeating-linear-gradient(90deg,currentColor 0 3px,transparent 3px 6px)!important;opacity:.85}
+.tl .axis{position:absolute;left:0;right:0;top:44px;height:2px;background:#c9c2b5}
+.tl .tick{position:absolute;top:40px;width:1px;height:10px;background:#a39b8d}
+.tl .tick b{position:absolute;top:11px;left:0;transform:translateX(-50%);font-size:13px;font-weight:400;color:var(--sub);white-space:nowrap}
+.tl .thumb{position:absolute;top:0;bottom:12px;width:3px;margin-left:-1.5px;background:#e11d48;border-radius:2px;pointer-events:none}
+.tl .thumb::after{content:"";position:absolute;top:36px;left:50%;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:#e11d48;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.jumps{grid-column:1 / -1;display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:14px}
+.jumps span{color:var(--sub);margin-right:4px}
+.jumps button{border:1px solid var(--line);background:#faf8f3;border-radius:8px;padding:4px 10px;min-height:38px;font-size:15px}
+.jumps button:hover{background:#eef3f5}
+@media(max-width:700px){.ctrl{grid-template-columns:1fr}}
+</style>
+<footer class="ctrl" id="ctrl">
+  <div class="btns">
+    <button class="pb" id="play" aria-label="再生">▶ 再生</button>
+    <button class="pb alt" id="reset" aria-label="最初に戻る">⟲ 最初</button>
+    <div class="spd" id="spd" role="group" aria-label="再生速度"></div>
+  </div>
+  <div class="tl" id="tl" role="slider" tabindex="0" aria-label="年代" aria-valuemin="-1500" aria-valuemax="2025"></div>
+  <div class="jumps" id="jumps"><span>主要な時代へ：</span></div>
+</footer>
+</div>
+
+<style>
+.about{position:fixed;inset:0;background:rgba(19,36,46,.55);display:grid;place-items:center;z-index:10;padding:16px}
+.about[hidden]{display:none}
+.about .box{background:#fff;border-radius:14px;max-width:760px;width:100%;max-height:88vh;overflow:auto;padding:20px 24px}
+.about h2{margin:0 0 8px;font-size:22px}
+.about h3{margin:16px 0 6px;font-size:17px}
+.about p,.about li{font-size:16px;line-height:1.7}
+.about a{color:var(--accent);overflow-wrap:anywhere}
+.about .close{float:right;min-height:44px;min-width:44px;border:2px solid var(--ink);background:#fff;border-radius:10px;font-weight:700}
+</style>
+<div class="about" id="about" hidden role="dialog" aria-modal="true" aria-labelledby="aboutH">
+  <div class="box">
+    <button class="close" id="aboutClose">閉じる</button>
+    <h2 id="aboutH">出典・この教材の見方</h2>
+    <h3>宗教の分類について</h3>
+    <p>「世界宗教」（キリスト教・イスラーム・仏教）と「民族宗教」（ヒンドゥー教・ユダヤ教）の区分は、<b>高校地理における学習上の分類</b>です。民族や地域をこえて広がった宗教と、特定の民族と強く結びついた宗教を比べるための枠組みであり、宗教の優劣や絶対的な区分を示すものではありません。</p>
+    <h3>「歴史的な伝播」の見方</h3>
+    <ul>
+      <li>色の広がりは、史料に基づく<b>模式的な表現</b>です。当時の人口に占める割合や、国家・王朝の支配領域を示すものではありません。</li>
+      <li>濃い色のにじみ＝その地域に広く定着した段階、点描＝伝来初期や少数派の共同体、点線の輪＝成立年代を特定できない宗教の形成期、色が薄れる＝衰退や信者の移動を表します。</li>
+      <li>地図はマウスホイール・ピンチ操作・＋−ボタンで拡大縮小でき、拡大中はドラッグで移動できます（ダブルクリックでも拡大）。右上のメニューから地域へ直接移動できます。</li>
+      <li>実線は陸路、破線は海路（海上交通）による伝播です。年代に諸説がある場合は「○世紀頃」と表示しています。</li>
+      <li>アニメーションの模様は菌糸やにじみをヒントにした表現上の工夫で、宗教の伝播を生物学的な現象として説明するものではありません。</li>
+    </ul>
+    <h3>宗派別の表示について</h3>
+    <p>キリスト教（カトリック・プロテスタント・正教会・東方諸教会）、イスラーム（スンナ派・シーア派）、仏教（上座仏教・大乗仏教・チベット仏教）を、高校地理で学ぶ範囲の区分で表示できます。宗教を1つ選ぶと、宗派の選択が出ます。歴史モードでは、点の色の混ざり方で宗派の共存を、色の移り変わりで改宗や分裂を表します。現代モードの宗派別の値は年次や精度が異なり（キリスト教の教派は2010年、シーア派の割合は2009年の推計幅、仏教の系統は国ごとの分類）、目安として示しています。</p>
+    <h3>「現代の宗教分布」の見方</h3>
+    <p>Pew Research Centerによる2020年の推計値（国・地域別の宗教人口割合）を表示しています。0.1%未満は0%として扱っています。地図データに対応する統計がない地域（グリーンランドなど）は灰色の斜線で示しています。</p>
+    <h3>出典・参考資料</h3>
+    <ul id="srcList"></ul>
+    <p style="font-size:14px;color:#4a5a63">地図上の注記と解説に出てくる主な年代・出来事は、日本の高校世界史の記述に沿っている「世界史の窓」の解説と照合しています（2026年12月）。伝播の拠点・年代・経路は、上記の概説資料をもとに主要なものを選んで模式化したものです。授業で扱う際は、教科書・地図帳・史料集の記述もあわせて確認してください。データは <code>data/history.js</code>・<code>data/pew2020.js</code> で編集・追加できます。</p>
+  </div>
+</div>
+
+<script src="lib/d3.min.js"></script>
+<script src="lib/topojson-client.min.js"></script>
+<script src="data/world-50m.js"></script>
+<script src="data/pew2020.js"></script>
+<script src="data/history.js"></script>
+<script src="data/sects.js"></script>
+<script src="data/sects-modern.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
